@@ -45,6 +45,20 @@ public class JewelLinesOverlay extends Overlay
 	{
         final WorldPoint playerPos = client.getLocalPlayer().getWorldLocation();
 
+        // Convert some reference point to a local point for figuring out line world point offsets
+        // (this point should always be a point that you KNOW is currently able to be converted to a local point, like the player/boat pos)
+        //
+        // You can also remove this code and directly convert one of start/end into a local point and use that instead, but
+        // then you cant render lines where both points are out of the local space (maybe one far in front, one far behind)
+        LocalPoint refLp = WorldPerspective.worldToLocal(client, playerPos);
+
+        if (refLp == null)
+        {
+            log.error("Error rendering line, couldn't find reference local point");
+            return null;
+        }
+
+
         WorldPoint startWp = new WorldPoint(3161, 3492, 0);
 
         List<WorldPoint> lineList = new ArrayList<>();
@@ -66,7 +80,7 @@ public class JewelLinesOverlay extends Overlay
 
         for (int i = 0; i < lineList.size() - 1; i++)
         {
-            renderLineWorld(graphics, playerPos, lineList.get(i), height, lineList.get(i+1), height, Color.RED, 2, (float)config.clipDistance());
+            renderLineWorld(graphics, playerPos, refLp, lineList.get(i), height, lineList.get(i+1), height, Color.RED, 2, (float)config.clipDistance());
         }
 
 		return null;
@@ -80,24 +94,11 @@ public class JewelLinesOverlay extends Overlay
         return ret;
     }
 
-    private void renderLineWorld(final Graphics2D graphics, final WorldPoint referencePosWp, final WorldPoint startWp, int startHeight, final WorldPoint endWp, int endHeight, final Color c, final float lineWidth, final float distanceClip)
+    private void renderLineWorld(final Graphics2D graphics, final WorldPoint refWp, final LocalPoint refLp, final WorldPoint startWp, int startHeight, final WorldPoint endWp, int endHeight, final Color c, final float lineWidth, final float distanceClip)
     {
-        // Convert reference point to local
-        // (this point should always be a point that you KNOW is currently able to be converted to a local point, like the player/boat pos)
-        //
-        // You can also remove this code and directly convert one of start/end into a local point and use that instead, but
-        // then you cant render lines where both points are out of the local space (maybe one far in front, one far behind)
-        LocalPoint refLp = WorldPerspective.worldToLocal(client, referencePosWp);
-
-        if (refLp == null)
-        {
-            log.error("Error rendering line, couldn't find reference local point");
-            return;
-        }
-
         // Now convert the start and end into local points based on an offset
-        LocalPoint startLp = new LocalPoint(refLp.getX() + (startWp.getX() - referencePosWp.getX()) * Perspective.LOCAL_TILE_SIZE, refLp.getY() + (startWp.getY() - referencePosWp.getY()) * Perspective.LOCAL_TILE_SIZE, -1);
-        LocalPoint endLp   = new LocalPoint(refLp.getX() + (  endWp.getX() - referencePosWp.getX()) * Perspective.LOCAL_TILE_SIZE, refLp.getY() + (  endWp.getY() - referencePosWp.getY()) * Perspective.LOCAL_TILE_SIZE, -1);
+        LocalPoint startLp = new LocalPoint(refLp.getX() + (startWp.getX() - refWp.getX()) * Perspective.LOCAL_TILE_SIZE, refLp.getY() + (startWp.getY() - refWp.getY()) * Perspective.LOCAL_TILE_SIZE, -1);
+        LocalPoint endLp   = new LocalPoint(refLp.getX() + (  endWp.getX() - refWp.getX()) * Perspective.LOCAL_TILE_SIZE, refLp.getY() + (  endWp.getY() - refWp.getY()) * Perspective.LOCAL_TILE_SIZE, -1);
 
         renderLineLocal(graphics, startLp, startHeight, endLp, endHeight, c, lineWidth, distanceClip);
     }
